@@ -121,13 +121,15 @@ python -m examples.demo_predict
 
 ```bash
 # Feature extraction only — turn a raw "all columns" spreadsheet into the
-# 52-column Selected_Features table the model consumes.
+# Selected_Features table with 52 model features, cell IDs, SOC and temperature columns.
 python -m src.feature_extraction \
     --input  data/eis_features_628Ah_full.xlsx \
     --output data/eis_features_628Ah.xlsx
 ```
 
-Any YAML field can be overridden on the command line:
+For transfer learning, you can override `--seed`, `--lam`, `--ft_lr`, `--ft_epochs`,
+`--batch_size`, `--huber_delta`, and `--ft_method` on the command line.
+Edit the YAML file to change other settings.
 
 ```bash
 python -m src.train_transfer --config configs/transfer_314Ah.yaml --lam 1.0 --ft_lr 5e-4
@@ -156,11 +158,19 @@ on (stored in `artifacts/preprocessors/feature_columns_628Ah.json`). See
 
 ## 6. Outputs
 
-Each run writes to `outputs/<experiment>/`:
+With the default transfer configuration, `src.train_transfer` saves the
+following files in `outputs/314Ah_transfer/` (`out_dir`).
 
-- `*_predictions.xlsx` — per-sample predictions, metrics, and the run config
-- `*_finetuned.weights.h5` — the fine-tuned model weights
-- `*_scatter.png` — predicted vs. actual temperature scatter plot
+- `314Ah_transfer_predictions.xlsx` — per-sample predictions, metrics, run configuration and feature names
+- `314Ah_transfer_scatter.png` — predicted vs. actual temperature
+
+The fine-tuned weights and model configuration go to `artifacts/weights/`
+(`weights_dir`) as `pinn_628_to_314_finetuned.weights.h5` and
+`pinn_628_to_314_finetuned.model.json`.
+
+Pretraining saves the source weights, model configuration and preprocessors
+under `outputs/pretrain_628Ah/`. The demo writes its CSV files and plot to
+`outputs/examples/`.
 
 ---
 
@@ -174,6 +184,3 @@ Each run writes to `outputs/<experiment>/`:
 - **Arrhenius parameters differ per cell.** The 314Ah prior
   (`arr_b=9558.6, arr_intercept=40.855`, i.e. `Ea=79.47 kJ/mol`) is fitted on
   the 314Ah `Rct` data.
-- **Large files.** Datasets, model weights (`*.h5`) and `*.pkl` preprocessing
-  objects are git-ignored. To share them, attach to a GitHub Release or a data
-  repository (Zenodo / Figshare / Drive) and link here.
